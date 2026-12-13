@@ -1,19 +1,30 @@
+import { useMemo } from "react";
 import { Link } from "react-router-dom";
 import { Folder } from "lucide-react";
 import useArticles from "../hooks/useArticles";
 import { CATEGORIES } from "../data/articles";
 
 export default function Categories() {
-  const { articles, loading } = useArticles();
+  const { articles, loading, error } = useArticles();
+
+  const countsByCategory = useMemo(() => {
+    const counts = {};
+    for (const article of articles) {
+      counts[article.category] = (counts[article.category] || 0) + 1;
+    }
+    return counts;
+  }, [articles]);
 
   return (
     <div className="container page">
       <h1>Categories</h1>
       <p className="muted">Pick a topic and dive in.</p>
 
+      {error && <div className="alert error" role="alert">{error}</div>}
+
       <div className="grid category-grid">
         {CATEGORIES.map((c) => {
-          const count = articles.filter((a) => a.category === c).length;
+          const count = countsByCategory[c] || 0;
           return (
             <Link
               key={c}
@@ -32,3 +43,4 @@ export default function Categories() {
     </div>
   );
 }
+

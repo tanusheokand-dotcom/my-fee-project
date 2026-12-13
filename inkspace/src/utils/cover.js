@@ -52,3 +52,4 @@ export function handleImgError(e, article) {
   img.dataset.fallback = "1";
   img.src = generateCover(article.id, article.category);
 }
+

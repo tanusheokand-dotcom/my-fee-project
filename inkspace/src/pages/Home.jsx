@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { ArrowRight } from "lucide-react";
 import SearchBar from "../components/SearchBar";
@@ -24,10 +24,13 @@ export default function Home() {
     return list.slice(0, 6);
   }, [articles, category]);
 
-  const goSearch = (value) => {
-    const q = value.trim();
-    navigate(q ? `/explore?q=${encodeURIComponent(q)}` : "/explore");
-  };
+  const goSearch = useCallback(
+    (value) => {
+      const q = value.trim();
+      navigate(q ? `/explore?q=${encodeURIComponent(q)}` : "/explore");
+    },
+    [navigate]
+  );
 
   return (
     <>
@@ -76,3 +79,4 @@ export default function Home() {
     </>
   );
 }
+

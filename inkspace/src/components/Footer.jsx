@@ -1,5 +1,8 @@
 import { Link } from "react-router-dom";
 import { Feather, ExternalLink, Mail } from "lucide-react";
+import { ENV } from "../config/env";
+
+const CURRENT_YEAR = new Date().getFullYear();
 
 export default function Footer() {
   return (
@@ -51,7 +54,7 @@ export default function Footer() {
         </div>
       </div>
       <div className="container footer-bottom muted">
-        © {new Date().getFullYear()} InkSpace. Demo project, not for production use.
+        © {CURRENT_YEAR} {ENV.appName}. Demo project, not for production use.
       </div>
     </footer>
   );

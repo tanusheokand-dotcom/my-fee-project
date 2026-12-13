@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link, Navigate, useLocation } from "react-router-dom";
 import FormField from "../components/FormField";
-import DemoNotice from "../components/DemoNotice";
+
 import { useAuth } from "../context/AuthContext";
 import { DEMO_USER } from "../data/demoUser";
 
@@ -85,8 +85,9 @@ export default function Login() {
           New here? <Link to="/signup" className="text-link">Create an account</Link>
         </p>
 
-        <DemoNotice />
+        
       </div>
     </div>
   );
 }
+

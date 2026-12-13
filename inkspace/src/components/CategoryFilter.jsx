@@ -1,8 +1,11 @@
-export default function CategoryFilter({ categories, active, onChange }) {
+import { memo } from "react";
+
+function CategoryFilter({ categories, active, onChange }) {
   return (
     <div className="chips" role="group" aria-label="Filter by category">
       {["All", ...categories].map((c) => (
         <button
+          type="button"
           key={c}
           className={`chip ${active === c ? "active" : ""}`}
           onClick={() => onChange(c)}
@@ -14,3 +17,5 @@ export default function CategoryFilter({ categories, active, onChange }) {
     </div>
   );
 }
+
+export default memo(CategoryFilter);

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link, Navigate } from "react-router-dom";
 import FormField from "../components/FormField";
-import DemoNotice from "../components/DemoNotice";
+
 import { useAuth } from "../context/AuthContext";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -65,8 +65,9 @@ export default function Signup() {
           Already have an account? <Link to="/login" className="text-link">Log in</Link>
         </p>
 
-        <DemoNotice />
+        
       </div>
     </div>
   );
 }
+

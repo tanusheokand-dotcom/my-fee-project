@@ -1,13 +1,19 @@
+import { memo } from "react";
 import { Link } from "react-router-dom";
 import { Bookmark, Clock } from "lucide-react";
 import { useBookmarks } from "../context/BookmarksContext";
 import { formatDate } from "../utils/helpers";
 import { getCover, handleImgError } from "../utils/cover";
 
-export default function ArticleCard({ article }) {
-  const { isBookmarked, toggleBookmark } = useBookmarks();
-  const saved = isBookmarked(article.id);
-
+/**
+ * Pure memoized card view: only re-renders when its own article,
+ * saved state, or stable toggle handler changes.
+ */
+export const ArticleCardView = memo(function ArticleCardView({
+  article,
+  saved,
+  onToggleBookmark,
+}) {
   return (
     <article className="card">
       <Link to={`/article/${article.id}`} className="card-image">
@@ -23,8 +29,9 @@ export default function ArticleCard({ article }) {
         <div className="card-top">
           <span className="badge">{article.category}</span>
           <button
+            type="button"
             className={`icon-btn small ${saved ? "saved" : ""}`}
-            onClick={() => toggleBookmark(article.id)}
+            onClick={() => onToggleBookmark(article.id)}
             aria-label={saved ? "Remove bookmark" : "Bookmark article"}
             aria-pressed={saved}
           >
@@ -49,5 +56,16 @@ export default function ArticleCard({ article }) {
         </div>
       </div>
     </article>
+  );
+});
+
+export default function ArticleCard({ article }) {
+  const { isBookmarked, toggleBookmark } = useBookmarks();
+  return (
+    <ArticleCardView
+      article={article}
+      saved={isBookmarked(article.id)}
+      onToggleBookmark={toggleBookmark}
+    />
   );
 }

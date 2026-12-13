@@ -1,17 +1,14 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { Eye, FileText, Pencil, PenSquare, Trash2, Upload, Download } from "lucide-react";
+import { FileText, PenSquare } from "lucide-react";
 import SearchBar from "../components/SearchBar";
 import ConfirmDialog from "../components/ConfirmDialog";
+import DashboardStats from "../components/dashboard/DashboardStats";
+import StatusFilter from "../components/dashboard/StatusFilter";
+import ArticleTable from "../components/dashboard/ArticleTable";
 import { useAuth } from "../context/AuthContext";
 import { getUserArticles, upsertArticle, deleteArticle } from "../utils/storage";
-import { formatDate, validatePublish } from "../utils/helpers";
-
-const FILTERS = [
-  { value: "all", label: "All" },
-  { value: "published", label: "Published" },
-  { value: "draft", label: "Drafts" },
-];
+import { validatePublish } from "../utils/helpers";
 
 export default function Dashboard() {
   const { user } = useAuth();
@@ -27,7 +24,10 @@ export default function Dashboard() {
     return () => clearTimeout(t);
   }, [toast]);
 
-  const refresh = () => setArticles(getUserArticles(user.id));
+  const refresh = useCallback(
+    () => setArticles(getUserArticles(user.id)),
+    [user.id]
+  );
 
   const stats = useMemo(() => {
     const published = articles.filter((a) => a.status === "published").length;
@@ -47,35 +47,44 @@ export default function Dashboard() {
       return (
         a.title.toLowerCase().includes(term) ||
         a.category.toLowerCase().includes(term) ||
-        a.tags.some((t) => t.includes(term))
+        a.tags.some((t) => t.toLowerCase().includes(term))
       );
     });
   }, [articles, query, status]);
 
-  const togglePublish = (article) => {
-    if (article.status === "published") {
-      upsertArticle({ ...article, status: "draft", updatedAt: new Date().toISOString() });
-      setToast({ type: "ok", text: `"${article.title}" moved to drafts.` });
-    } else {
-      const errs = validatePublish(article);
-      const first = Object.values(errs)[0];
-      if (first) {
-        setToast({ type: "error", text: `Can't publish yet: ${first} Open the editor to fix it.` });
-        return;
-      }
+  const togglePublish = useCallback(
+    (article) => {
       const now = new Date().toISOString();
-      upsertArticle({ ...article, status: "published", date: now, updatedAt: now });
-      setToast({ type: "ok", text: `"${article.title}" is now published.` });
-    }
-    refresh();
-  };
+      if (article.status === "published") {
+        upsertArticle({ ...article, status: "draft", updatedAt: now });
+        setToast({ type: "ok", text: `"${article.title}" moved to drafts.` });
+      } else {
+        const errs = validatePublish(article);
+        const first = Object.values(errs)[0];
+        if (first) {
+          setToast({
+            type: "error",
+            text: `Can't publish yet: ${first} Open the editor to fix it.`,
+          });
+          return;
+        }
+        upsertArticle({ ...article, status: "published", date: now, updatedAt: now });
+        setToast({ type: "ok", text: `"${article.title}" is now published.` });
+      }
+      refresh();
+    },
+    [refresh]
+  );
 
-  const confirmDelete = () => {
+  const confirmDelete = useCallback(() => {
+    if (!toDelete) return;
     deleteArticle(toDelete.id);
     setToast({ type: "ok", text: "Article deleted." });
     setToDelete(null);
     refresh();
-  };
+  }, [toDelete, refresh]);
+
+  const cancelDelete = useCallback(() => setToDelete(null), []);
 
   return (
     <div className="container page">
@@ -84,32 +93,22 @@ export default function Dashboard() {
           <h1>Dashboard</h1>
           <p className="muted">Welcome back, {user.name}. Manage your stories here.</p>
         </div>
-        <Link to="/write" className="btn btn-primary"><PenSquare size={16} /> New article</Link>
+        <Link to="/write" className="btn btn-primary">
+          <PenSquare size={16} /> New article
+        </Link>
       </div>
 
-      <div className="stats">
-        <div className="stat-card"><span className="muted">Total articles</span><strong>{stats.total}</strong></div>
-        <div className="stat-card"><span className="muted">Published</span><strong>{stats.published}</strong></div>
-        <div className="stat-card"><span className="muted">Drafts</span><strong>{stats.drafts}</strong></div>
-        <div className="stat-card"><span className="muted">Words written</span><strong>{stats.words.toLocaleString()}</strong></div>
-      </div>
+      <DashboardStats stats={stats} />
 
       <div className="toolbar">
-        <SearchBar value={query} onChange={setQuery} placeholder="Search your articles by title, category or tag..." />
+        <SearchBar
+          value={query}
+          onChange={setQuery}
+          placeholder="Search your articles by title, category or tag..."
+        />
       </div>
 
-      <div className="chips" role="group" aria-label="Filter by status">
-        {FILTERS.map((f) => (
-          <button
-            key={f.value}
-            className={`chip ${status === f.value ? "active" : ""}`}
-            onClick={() => setStatus(f.value)}
-            aria-pressed={status === f.value}
-          >
-            {f.label}
-          </button>
-        ))}
-      </div>
+      <StatusFilter active={status} onChange={setStatus} />
 
       {articles.length === 0 ? (
         <div className="empty-state">
@@ -125,60 +124,11 @@ export default function Dashboard() {
           <p className="muted">Try another search or filter.</p>
         </div>
       ) : (
-        <div className="table-wrap">
-          <table className="table">
-            <thead>
-              <tr>
-                <th>Title</th>
-                <th>Status</th>
-                <th>Words</th>
-                <th>Updated</th>
-                <th className="right">Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {filtered.map((a) => (
-                <tr key={a.id}>
-                  <td>
-                    <Link to={`/write/${a.id}`} className="row-title">{a.title}</Link>
-                    <div className="muted small-text">{a.category}</div>
-                  </td>
-                  <td><span className={`badge ${a.status}`}>{a.status}</span></td>
-                  <td>{a.wordCount}</td>
-                  <td>{formatDate(a.updatedAt || a.date)}</td>
-                  <td>
-                    <div className="row-actions">
-                      <Link to={`/write/${a.id}`} className="icon-btn small" title="Edit" aria-label={`Edit ${a.title}`}>
-                        <Pencil size={14} />
-                      </Link>
-                      {a.status === "published" && (
-                        <Link to={`/article/${a.id}`} className="icon-btn small" title="View" aria-label={`View ${a.title}`}>
-                          <Eye size={14} />
-                        </Link>
-                      )}
-                      <button
-                        className="icon-btn small"
-                        title={a.status === "published" ? "Unpublish" : "Publish"}
-                        aria-label={`${a.status === "published" ? "Unpublish" : "Publish"} ${a.title}`}
-                        onClick={() => togglePublish(a)}
-                      >
-                        {a.status === "published" ? <Download size={14} /> : <Upload size={14} />}
-                      </button>
-                      <button
-                        className="icon-btn small danger"
-                        title="Delete"
-                        aria-label={`Delete ${a.title}`}
-                        onClick={() => setToDelete(a)}
-                      >
-                        <Trash2 size={14} />
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <ArticleTable
+          articles={filtered}
+          onTogglePublish={togglePublish}
+          onDeleteRequest={setToDelete}
+        />
       )}
 
       {toDelete && (
@@ -186,11 +136,18 @@ export default function Dashboard() {
           title="Delete this article?"
           message={`"${toDelete.title}" will be permanently removed. This can't be undone.`}
           onConfirm={confirmDelete}
-          onCancel={() => setToDelete(null)}
+          onCancel={cancelDelete}
         />
       )}
 
-      {toast && <div className={`toast ${toast.type === "error" ? "error" : ""}`} role="status">{toast.text}</div>}
+      {toast && (
+        <div
+          className={`toast ${toast.type === "error" ? "error" : ""}`}
+          role="status"
+        >
+          {toast.text}
+        </div>
+      )}
     </div>
   );
 }

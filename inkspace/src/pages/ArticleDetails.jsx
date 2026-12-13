@@ -1,5 +1,4 @@
-import { getCover, handleImgError } from "../utils/cover";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { ArrowLeft, Bookmark, Clock, Share2 } from "lucide-react";
 import MarkdownRenderer from "../components/MarkdownRenderer";
@@ -7,6 +6,7 @@ import ArticleCard from "../components/ArticleCard";
 import { useBookmarks } from "../context/BookmarksContext";
 import { getAllArticles, getArticleById } from "../utils/storage";
 import { formatDate } from "../utils/helpers";
+import { getCover, handleImgError } from "../utils/cover";
 
 export default function ArticleDetails() {
   const { id } = useParams();
@@ -37,19 +37,17 @@ export default function ArticleDetails() {
     return () => clearTimeout(t);
   }, [toast]);
 
-  if (!article || article.status !== "published") {
-    return (
-      <div className="container page empty-state">
-        <h2>Article not found</h2>
-        <p className="muted">It may have been removed or is still a draft.</p>
-        <Link to="/explore" className="btn btn-primary">Back to articles</Link>
-      </div>
-    );
-  }
+  useEffect(() => {
+    if (!article || article.status !== "published") return;
+    const prevTitle = document.title;
+    document.title = `${article.title} | InkSpace`;
+    return () => {
+      document.title = prevTitle;
+    };
+  }, [article]);
 
-  const saved = isBookmarked(article.id);
-
-  const handleShare = async () => {
+  const handleShare = useCallback(async () => {
+    if (!article) return;
     const url = window.location.href;
     try {
       if (navigator.share) {
@@ -61,7 +59,19 @@ export default function ArticleDetails() {
     } catch {
       // User cancelled sharing, nothing to do
     }
-  };
+  }, [article]);
+
+  if (!article || article.status !== "published") {
+    return (
+      <div className="container page empty-state">
+        <h2>Article not found</h2>
+        <p className="muted">It may have been removed or is still a draft.</p>
+        <Link to="/explore" className="btn btn-primary">Back to articles</Link>
+      </div>
+    );
+  }
+
+  const saved = isBookmarked(article.id);
 
   return (
     <div className="container page">
@@ -99,11 +109,11 @@ export default function ArticleDetails() {
         </div>
 
         <img
-  className="cover"
-  src={getCover(article)}
-  alt={`Cover for ${article.title}`}
-  onError={(e) => handleImgError(e, article)}
-/>
+          className="cover"
+          src={getCover(article)}
+          alt={`Cover for ${article.title}`}
+          onError={(e) => handleImgError(e, article)}
+        />
 
         <MarkdownRenderer content={article.content} />
 
@@ -127,3 +137,4 @@ export default function ArticleDetails() {
     </div>
   );
 }
+

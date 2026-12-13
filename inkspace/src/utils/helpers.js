@@ -69,3 +69,4 @@ export function validatePublish({ title, description, category, tags, content, c
     errors.coverImage = "Enter a valid URL starting with http:// or https://";
   return errors;
 }
+

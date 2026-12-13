@@ -1,13 +1,17 @@
+import { memo } from "react";
 import { Link } from "react-router-dom";
 import { SearchX } from "lucide-react";
-import ArticleCard from "./ArticleCard";
+import { ArticleCardView } from "./ArticleCard";
+import { useBookmarks } from "../context/BookmarksContext";
 
-export default function ArticleGrid({
+function ArticleGrid({
   articles,
   loading,
   emptyTitle = "No articles found",
   emptyText = "Try a different search or filter.",
 }) {
+  const { isBookmarked, toggleBookmark } = useBookmarks();
+
   if (loading) {
     return (
       <div className="grid" aria-busy="true" aria-label="Loading articles">
@@ -39,8 +43,15 @@ export default function ArticleGrid({
   return (
     <div className="grid">
       {articles.map((a) => (
-        <ArticleCard key={a.id} article={a} />
+        <ArticleCardView
+          key={a.id}
+          article={a}
+          saved={isBookmarked(a.id)}
+          onToggleBookmark={toggleBookmark}
+        />
       ))}
     </div>
   );
 }
+
+export default memo(ArticleGrid);

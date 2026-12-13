@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { X } from "lucide-react";
 import SearchBar from "../components/SearchBar";
@@ -19,16 +19,38 @@ export default function Explore() {
   const tag = params.get("tag") || "";
   const sort = params.get("sort") || "latest";
 
-  const updateParam = (key, value) => {
-    const next = new URLSearchParams(params);
-    if (!value || value === "All" || (key === "sort" && value === "latest")) {
-      next.delete(key);
-    } else {
-      next.set(key, value);
-    }
-    setParams(next, { replace: true });
-    setVisible(PAGE_SIZE);
-  };
+  const updateParam = useCallback(
+    (key, value) => {
+      setParams(
+        (prev) => {
+          const next = new URLSearchParams(prev);
+          if (!value || value === "All" || (key === "sort" && value === "latest")) {
+            next.delete(key);
+          } else {
+            next.set(key, value);
+          }
+          return next;
+        },
+        { replace: true }
+      );
+      setVisible(PAGE_SIZE);
+    },
+    [setParams]
+  );
+
+  const handleSearchChange = useCallback((v) => updateParam("q", v), [updateParam]);
+  const handleCategoryChange = useCallback(
+    (c) => updateParam("category", c),
+    [updateParam]
+  );
+  const handleSortChange = useCallback(
+    (e) => updateParam("sort", e.target.value),
+    [updateParam]
+  );
+  const handleLoadMore = useCallback(
+    () => setVisible((v) => v + PAGE_SIZE),
+    []
+  );
 
   const allTags = useMemo(
     () => [...new Set(articles.flatMap((a) => a.tags))].sort(),
@@ -56,7 +78,7 @@ export default function Explore() {
       );
   }, [articles, q, category, tag, sort]);
 
-  const shown = results.slice(0, visible);
+  const shown = useMemo(() => results.slice(0, visible), [results, visible]);
 
   return (
     <div className="container page">
@@ -66,10 +88,10 @@ export default function Explore() {
       {error && <div className="alert error" role="alert">{error}</div>}
 
       <div className="toolbar">
-        <SearchBar value={q} onChange={(v) => updateParam("q", v)} />
+        <SearchBar value={q} onChange={handleSearchChange} />
         <label className="select-wrap">
           <span className="sr-only">Sort articles</span>
-          <select value={sort} onChange={(e) => updateParam("sort", e.target.value)}>
+          <select value={sort} onChange={handleSortChange}>
             <option value="latest">Latest first</option>
             <option value="oldest">Oldest first</option>
           </select>
@@ -79,7 +101,7 @@ export default function Explore() {
       <CategoryFilter
         categories={CATEGORIES}
         active={category}
-        onChange={(c) => updateParam("category", c)}
+        onChange={handleCategoryChange}
       />
 
       <div className="chips tags" aria-label="Filter by tag">
@@ -114,7 +136,7 @@ export default function Explore() {
 
       {!loading && results.length > visible && (
         <div className="center">
-          <button className="btn btn-ghost" onClick={() => setVisible((v) => v + PAGE_SIZE)}>
+          <button type="button" className="btn btn-ghost" onClick={handleLoadMore}>
             Load more
           </button>
         </div>
@@ -122,3 +144,4 @@ export default function Explore() {
     </div>
   );
 }
+

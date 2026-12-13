@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { KEYS, load, save } from "../utils/storage";
 
 const BookmarksContext = createContext(null);
@@ -16,10 +16,16 @@ export function BookmarksProvider({ children }) {
     );
   }, []);
 
-  const isBookmarked = (id) => ids.includes(id);
+  const idSet = useMemo(() => new Set(ids), [ids]);
+  const isBookmarked = useCallback((id) => idSet.has(id), [idSet]);
+
+  const value = useMemo(
+    () => ({ ids, toggleBookmark, isBookmarked }),
+    [ids, toggleBookmark, isBookmarked]
+  );
 
   return (
-    <BookmarksContext.Provider value={{ ids, toggleBookmark, isBookmarked }}>
+    <BookmarksContext.Provider value={value}>
       {children}
     </BookmarksContext.Provider>
   );

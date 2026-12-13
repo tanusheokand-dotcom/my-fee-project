@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { memo, useRef, useState } from "react";
 import { Bold, Code, Heading2, Italic, Link2, List, Quote } from "lucide-react";
 import MarkdownRenderer from "./MarkdownRenderer";
 
@@ -12,7 +12,7 @@ const TOOLS = [
   { label: "Code", icon: Code, before: "`", after: "`", placeholder: "code" },
 ];
 
-export default function MarkdownEditor({ value, onChange, hasError }) {
+function MarkdownEditor({ value, onChange, hasError }) {
   const ref = useRef(null);
   const [mode, setMode] = useState("edit"); // used on mobile only
 
@@ -98,3 +98,5 @@ export default function MarkdownEditor({ value, onChange, hasError }) {
     </div>
   );
 }
+
+export default memo(MarkdownEditor);

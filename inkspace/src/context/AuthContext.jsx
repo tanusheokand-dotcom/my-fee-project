@@ -13,7 +13,7 @@ import {
 const AuthContext = createContext(null);
 
 // Never keep the password in React state
-const publicUser = ({ password, ...rest }) => rest;
+const publicUser = ({ password: _password, ...rest }) => rest;
 
 function readInitialUser() {
   seedDemoData();

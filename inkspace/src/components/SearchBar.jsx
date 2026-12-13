@@ -1,6 +1,7 @@
+import { memo } from "react";
 import { Search, X } from "lucide-react";
 
-export default function SearchBar({
+function SearchBar({
   value,
   onChange,
   onSubmit,
@@ -34,3 +35,5 @@ export default function SearchBar({
     </form>
   );
 }
+
+export default memo(SearchBar);

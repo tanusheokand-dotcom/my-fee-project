@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { CheckCircle2, AlertCircle, Info, Save, Send } from "lucide-react";
 import FormField from "../components/FormField";
@@ -47,7 +47,12 @@ function buildInitial(routeId, userId) {
 }
 
 export default function WriteArticle() {
-  const { id: routeId } = useParams();
+  const { id } = useParams();
+  // Keying by routeId resets editor state cleanly when navigating between /write/:id and /write
+  return <WriteArticleForm key={id || "new"} routeId={id} />;
+}
+
+function WriteArticleForm({ routeId }) {
   const { user } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
@@ -70,6 +75,21 @@ export default function WriteArticle() {
     return () => clearTimeout(timer);
   }, [form, dirty, init]);
 
+  const update = useCallback((field, value) => {
+    setForm((f) => ({ ...f, [field]: value }));
+    setDirty(true);
+    setNotice(null);
+  }, []);
+
+  const handleContentChange = useCallback(
+    (value) => update("content", value),
+    [update]
+  );
+
+  const words = useMemo(() => countWords(form.content), [form.content]);
+  const readingTime = useMemo(() => calcReadingTime(form.content), [form.content]);
+  const tagList = useMemo(() => parseTags(form.tags), [form.tags]);
+
   if (init.notFound) {
     return (
       <div className="container page empty-state">
@@ -79,16 +99,6 @@ export default function WriteArticle() {
       </div>
     );
   }
-
-  const update = (field, value) => {
-    setForm((f) => ({ ...f, [field]: value }));
-    setDirty(true);
-    setNotice(null);
-  };
-
-  const words = countWords(form.content);
-  const readingTime = calcReadingTime(form.content);
-  const tagList = parseTags(form.tags);
 
   const discardRestored = () => {
     setForm(init.base);
@@ -255,7 +265,7 @@ export default function WriteArticle() {
       <label className="editor-label" htmlFor="content">Content</label>
       <MarkdownEditor
         value={form.content}
-        onChange={(v) => update("content", v)}
+        onChange={handleContentChange}
         hasError={!!errors.content}
       />
       {errors.content && <small className="field-error" role="alert">{errors.content}</small>}
@@ -279,3 +289,4 @@ export default function WriteArticle() {
     </div>
   );
 }
+
